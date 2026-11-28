@@ -3,6 +3,7 @@ package com.xxxx.ordertracking.controller;
 import com.xxxx.ordertracking.common.response.ApiResponse;
 import com.xxxx.ordertracking.config.AccountPrincipal;
 import com.xxxx.ordertracking.dto.request.CancelRequest;
+import com.xxxx.ordertracking.dto.request.CreateReturnRequest;
 import com.xxxx.ordertracking.dto.request.CreateOrderRequest;
 import com.xxxx.ordertracking.dto.request.CreateShipmentRequest;
 import com.xxxx.ordertracking.dto.response.*;
@@ -10,6 +11,7 @@ import com.xxxx.ordertracking.enums.OrderStatus;
 import com.xxxx.ordertracking.repository.OrderRepository;
 import com.xxxx.ordertracking.service.OrderExportService;
 import com.xxxx.ordertracking.service.OrderService;
+import com.xxxx.ordertracking.service.ReturnRequestService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,7 @@ import java.io.IOException;
 @RequiredArgsConstructor
 public class OrderController {
     private final OrderService orderService;
+    private final ReturnRequestService returns;
     private final OrderRepository orders;
     private final OrderExportService exporter;
 
@@ -56,6 +59,14 @@ public class OrderController {
     public ApiResponse<OrderSummary> confirmReceipt(@AuthenticationPrincipal AccountPrincipal user,
                                                     @PathVariable String id) {
         return ApiResponse.ok(orderService.confirmReceipt(user.getAccountId(), id));
+    }
+
+    @PostMapping("/{orderId}/return-requests")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<ReturnRequestResponse> requestReturn(@AuthenticationPrincipal AccountPrincipal user,
+                                                           @PathVariable String orderId,
+                                                           @Valid @RequestBody CreateReturnRequest request) {
+        return ApiResponse.created(returns.create(user.getAccountId(), orderId, request.reason()));
     }
 
     @PostMapping("/{id}/cancel")
