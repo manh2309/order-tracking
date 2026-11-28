@@ -27,13 +27,21 @@ public class ShipmentServiceImpl implements ShipmentService {
     @Transactional
     public CreateShipmentEventResponse createShipmentEvent(String shipmentId, String accountId,
                                                            CreateShipmentEventRequest request) {
-        if (request.shipmentStatus() != ShipmentStatus.SHIPPING) {
-            throw new ApiException(ErrorCode.INVALID_SHIPMENT_STATUS_TRANSITION);
-        }
-
+        ShipmentStatus target = request.shipmentStatus();
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
-        int updated = shipmentRepository.startShipping(shipmentId, accountId,
-                ShipmentStatus.PICKING.getCode(), ShipmentStatus.SHIPPING.getCode(), now);
+        ShipmentStatus previous;
+        int updated;
+        switch (target) {
+            case SHIPPING -> {
+                previous = ShipmentStatus.PICKING;
+                updated = shipmentRepository.startShipping(shipmentId, accountId, previous.getCode(), target.getCode(), now);
+            }
+            case DELIVERED -> {
+                previous = ShipmentStatus.SHIPPING;
+                updated = shipmentRepository.markDelivered(shipmentId, accountId, previous.getCode(), target.getCode(), now);
+            }
+            default -> throw new ApiException(ErrorCode.INVALID_SHIPMENT_STATUS_TRANSITION);
+        }
         if (updated == 0) {
             if (!shipmentRepository.existsByIdAndShipper_IdAndDeleted(shipmentId, accountId, (byte) 0)) {
                 throw new ApiException(ErrorCode.SHIPMENT_NOT_FOUND);
@@ -44,8 +52,8 @@ public class ShipmentServiceImpl implements ShipmentService {
         ShipmentEvent event = new ShipmentEvent();
         event.setShipment(shipmentRepository.getReferenceById(shipmentId));
         event.setCreatedBy(accountId);
-        event.setFromStatus(ShipmentStatus.PICKING);
-        event.setToStatus(ShipmentStatus.SHIPPING);
+        event.setFromStatus(previous);
+        event.setToStatus(target);
         event.setOccurredAt(now);
         eventRepository.save(event);
         return new CreateShipmentEventResponse(event.getId(), shipmentId, event.getFromStatus(),

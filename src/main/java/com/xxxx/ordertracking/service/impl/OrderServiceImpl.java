@@ -4,12 +4,10 @@ import com.xxxx.ordertracking.common.exception.ApiException;
 import com.xxxx.ordertracking.common.exception.ErrorCode;
 import com.xxxx.ordertracking.dto.request.CreateOrderRequest;
 import com.xxxx.ordertracking.dto.request.CreateShipmentRequest;
-import com.xxxx.ordertracking.dto.response.CreateOrderResponse;
-import com.xxxx.ordertracking.dto.response.CreateShipmentResponse;
-import com.xxxx.ordertracking.dto.response.OrderSummary;
-import com.xxxx.ordertracking.dto.response.OrderDetailResponse;
+import com.xxxx.ordertracking.dto.response.*;
 import com.xxxx.ordertracking.entity.*;
 import com.xxxx.ordertracking.enums.OrderStatus;
+import com.xxxx.ordertracking.enums.ShipmentStatus;
 import com.xxxx.ordertracking.repository.*;
 import com.xxxx.ordertracking.service.OrderService;
 import com.xxxx.ordertracking.service.CheckoutPricingService;
@@ -26,10 +24,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.Comparator;
-import java.util.HexFormat;
-import java.util.Objects;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -46,6 +41,7 @@ public class OrderServiceImpl implements OrderService {
     private final CartItemRepository cartItemRepository;
     private final AccountRepository accountRepository;
     private final ShipmentRepository shipmentRepository;
+    private final ShipmentEventRepository shipmentEventRepository;
     @Override
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public CreateOrderResponse createOrder(CreateOrderRequest request, String accountId) {
@@ -137,6 +133,22 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    public OrderSummary confirmReceipt(String accountId, String id) {
+        Order order = orderRepository.lockCustomerOrder(accountId, id)
+                .orElseThrow(() -> new ApiException(ErrorCode.ORDER_NOT_FOUND));
+        if (order.getStatus() == OrderStatus.COMPLETED) {
+            return summary(order);
+        }
+        if (order.getStatus() != OrderStatus.CONFIRMED
+                || !shipmentRepository.existsByOrder_IdAndStatusAndDeleted(id, ShipmentStatus.DELIVERED, (byte) 0)) {
+            throw new ApiException(ErrorCode.INVALID_ORDER_STATUS_TRANSITION);
+        }
+        order.setStatus(OrderStatus.COMPLETED);
+        return summary(order);
+    }
+
+    @Override
+    @Transactional
     public OrderSummary cancel(String accountId, String id, String reason) {
         Order order = orderRepository.lockCustomerOrder(accountId, id)
                 .orElseThrow(() -> new ApiException(ErrorCode.ORDER_NOT_FOUND));
@@ -183,6 +195,23 @@ public class OrderServiceImpl implements OrderService {
         shipment.setTotalWeightGrams(weight.intValue());
         Shipment saved = shipmentRepository.save(shipment);
         return new CreateShipmentResponse(saved.getId(), orderId, saved.getStatus());
+    }
+
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public CustomerTrackingResponse getTracking(String orderId, String accountId) {
+        Order order = orderRepository.findByIdAndAccount_IdAndDeleted(orderId, accountId, (byte) 0)
+                .orElseThrow(() -> new ApiException(ErrorCode.ORDER_NOT_FOUND));
+
+        var shipment = shipmentRepository.findByOrder_IdAndDeleted(order.getId(), (byte) 0);
+        if (shipment.isEmpty()) {
+            return new CustomerTrackingResponse(order.getId(), null, null, List.of());
+        }
+
+        Shipment current = shipment.get();
+        var events = shipmentEventRepository.findAllByShipment_IdAndDeletedOrderByOccurredAtAscIdAsc(
+                current.getId(), (byte) 0);
+        return new CustomerTrackingResponse(order.getId(), current.getId(), current.getStatus(), events);
     }
 
     private static OrderItem toOrderItem(Order order, CartItem cartItem) {

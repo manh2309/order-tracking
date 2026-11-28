@@ -21,8 +21,8 @@ public class SecurityConfig {
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize ->
                         authorize.requestMatchers("/api/csrf").authenticated()
-                                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/orders", "/api/v1/orders/*/cancel").hasRole("CUSTOMER")
-                                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/orders", "/api/v1/orders/*").hasRole("CUSTOMER")
+                                .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/orders", "/api/v1/orders/*/cancel", "/api/v1/orders/*/confirm-receipt").hasRole("CUSTOMER")
+                                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/orders", "/api/v1/orders/*", "/api/v1/orders/*/tracking").hasRole("CUSTOMER")
                                 .requestMatchers("/api/v1/cart-item/**", "/api/v1/checkout/**").hasRole("CUSTOMER")
                                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/orders/*/confirm", "/api/v1/orders/*/shipment").hasRole("ADMIN")
                                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/shipments/*/events").hasRole("SHIPPER")

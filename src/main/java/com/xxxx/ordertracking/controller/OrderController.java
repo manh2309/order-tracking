@@ -5,10 +5,7 @@ import com.xxxx.ordertracking.config.AccountPrincipal;
 import com.xxxx.ordertracking.dto.request.CancelRequest;
 import com.xxxx.ordertracking.dto.request.CreateOrderRequest;
 import com.xxxx.ordertracking.dto.request.CreateShipmentRequest;
-import com.xxxx.ordertracking.dto.response.CreateOrderResponse;
-import com.xxxx.ordertracking.dto.response.CreateShipmentResponse;
-import com.xxxx.ordertracking.dto.response.OrderDetailResponse;
-import com.xxxx.ordertracking.dto.response.OrderSummary;
+import com.xxxx.ordertracking.dto.response.*;
 import com.xxxx.ordertracking.enums.OrderStatus;
 import com.xxxx.ordertracking.repository.OrderRepository;
 import com.xxxx.ordertracking.service.OrderExportService;
@@ -55,6 +52,12 @@ public class OrderController {
         return ApiResponse.ok(orderService.detail(user.getAccountId(), id));
     }
 
+    @PostMapping("/{id}/confirm-receipt")
+    public ApiResponse<OrderSummary> confirmReceipt(@AuthenticationPrincipal AccountPrincipal user,
+                                                    @PathVariable String id) {
+        return ApiResponse.ok(orderService.confirmReceipt(user.getAccountId(), id));
+    }
+
     @PostMapping("/{id}/cancel")
     public ApiResponse<OrderSummary> cancel(@AuthenticationPrincipal AccountPrincipal user, @PathVariable String id,
                                             @Valid @RequestBody CancelRequest request) {
@@ -79,5 +82,10 @@ public class OrderController {
                                                               @Valid @RequestBody CreateShipmentRequest createShipmentRequest) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.created(orderService.createShipment(orderId, createShipmentRequest)));
+    }
+
+    @GetMapping("/{orderId}/tracking")
+    public ApiResponse<CustomerTrackingResponse> trackingOrder(@PathVariable("orderId") String orderId, @AuthenticationPrincipal AccountPrincipal user) {
+        return ApiResponse.ok(orderService.getTracking(orderId, user.getAccountId()));
     }
 }
