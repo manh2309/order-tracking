@@ -3,9 +3,10 @@ package com.xxxx.ordertracking.config;
 import com.xxxx.ordertracking.common.exception.ErrorCode;
 import com.xxxx.ordertracking.entity.Account;
 import com.xxxx.ordertracking.repository.AccountRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -16,9 +17,10 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class SecurityConfig {
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return http.sessionManagement(session ->
-                session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+    SecurityFilterChain securityFilterChain(HttpSecurity http,
+            @Value("${app.security.session-login:false}") boolean sessionLogin) throws Exception {
+        return http.sessionManagement(session -> session.sessionCreationPolicy(
+                        sessionLogin ? SessionCreationPolicy.IF_REQUIRED : SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize ->
                         authorize.requestMatchers("/api/csrf").authenticated()
                                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/orders", "/api/v1/orders/*/cancel", "/api/v1/orders/*/confirm-receipt", "/api/v1/orders/*/return-requests").hasRole("CUSTOMER")
@@ -28,7 +30,11 @@ public class SecurityConfig {
                                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/shipments/*/events").hasRole("SHIPPER")
                                 .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/admin/statistics/orders/by-status").hasRole("ADMIN")
                                 .anyRequest().denyAll())
-                .httpBasic(Customizer.withDefaults())
+                .httpBasic(basic -> {
+                    if (sessionLogin) {
+                        basic.securityContextRepository(new HttpSessionSecurityContextRepository());
+                    }
+                })
                 .build();
     }
 
