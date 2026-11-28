@@ -26,6 +26,7 @@ public class SecurityConfig {
                                 .requestMatchers("/api/v1/cart-item/**", "/api/v1/checkout/**").hasRole("CUSTOMER")
                                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/orders/*/confirm", "/api/v1/orders/*/shipment", "/api/v1/return-requests/*/decision").hasRole("ADMIN")
                                 .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/shipments/*/events").hasRole("SHIPPER")
+                                .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/admin/statistics/orders/by-status").hasRole("ADMIN")
                                 .anyRequest().denyAll())
                 .httpBasic(Customizer.withDefaults())
                 .build();

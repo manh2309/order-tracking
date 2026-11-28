@@ -1,6 +1,7 @@
 package com.xxxx.ordertracking.repository;
 
 import com.xxxx.ordertracking.dto.response.OrderSummary;
+import com.xxxx.ordertracking.dto.response.OrderStatusCount;
 import com.xxxx.ordertracking.entity.Order;
 import com.xxxx.ordertracking.enums.OrderStatus;
 import jakarta.persistence.LockModeType;
@@ -21,6 +22,14 @@ import java.util.Optional;
 public interface OrderRepository extends JpaRepository<Order, String> {
     Optional<Order> findByAccount_IdAndCheckoutRequestId(String accountId, String checkoutRequestId);
 
+
+    @Query("""
+            select new com.xxxx.ordertracking.dto.response.OrderStatusCount(o.status, count(o))
+            from Order o
+            where o.deleted = 0 and o.createdAt >= :startUtc and o.createdAt < :endUtc
+            group by o.status
+            """)
+    List<OrderStatusCount> countByCurrentStatus(LocalDateTime startUtc, LocalDateTime endUtc);
 
     String SUMMARY = """
             select new com.xxxx.ordertracking.dto.response.OrderSummary(
