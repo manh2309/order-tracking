@@ -34,4 +34,24 @@ public interface ShipmentRepository extends JpaRepository<Shipment, String> {
               AND deleted = 0 AND status = :picking
             """, nativeQuery = true)
     int startShipping(String shipmentId, String accountId, byte picking, byte shipping, LocalDateTime now);
+
+    interface NotificationTarget {
+        String getRecipientEmail();
+        String getOrderCode();
+        String getTrackingNumber();
+    }
+
+    @Query("""
+            select p.email as recipientEmail,
+                   o.code as orderCode,
+                   s.trackingNumber as trackingNumber
+            from Shipment s
+            join s.order o
+            join Profile p on p.account = o.account
+            where s.id = :shipmentId
+              and s.deleted = 0
+              and o.deleted = 0
+              and p.deleted = 0
+            """)
+    Optional<NotificationTarget> findNotificationTarget(String shipmentId);
 }

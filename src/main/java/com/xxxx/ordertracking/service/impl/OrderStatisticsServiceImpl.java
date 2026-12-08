@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.List;
@@ -22,6 +23,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class OrderStatisticsServiceImpl implements OrderStatisticsService {
     private static final ZoneId REPORT_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final long MAX_RANGE_DAYS = 365;
     private final OrderRepository orders;
 
     @Override
@@ -29,6 +31,9 @@ public class OrderStatisticsServiceImpl implements OrderStatisticsService {
     public List<OrderStatusCount> byStatus(LocalDate from, LocalDate to) {
         if (from.isAfter(to)) {
             throw new ApiException(ErrorCode.INVALID_STATISTICS_DATE_RANGE);
+        }
+        if (ChronoUnit.DAYS.between(from, to) + 1 > MAX_RANGE_DAYS) {
+            throw new ApiException(ErrorCode.STATISTICS_DATE_RANGE_TOO_LARGE);
         }
         var counts = new EnumMap<OrderStatus, Long>(OrderStatus.class);
         for (var row : orders.countByCurrentStatus(startUtc(from), startUtc(to.plusDays(1)))) {

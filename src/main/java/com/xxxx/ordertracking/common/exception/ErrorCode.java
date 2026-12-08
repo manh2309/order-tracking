@@ -20,6 +20,7 @@ public enum ErrorCode {
     RETURN_REQUEST_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu trả hàng"),
     RETURN_REQUEST_ALREADY_DECIDED(HttpStatus.CONFLICT, "Yêu cầu trả hàng đã được xử lý"),
     INVALID_STATISTICS_DATE_RANGE(HttpStatus.BAD_REQUEST, "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc"),
+    STATISTICS_DATE_RANGE_TOO_LARGE(HttpStatus.BAD_REQUEST, "Khoảng thời gian thống kê tối đa 365 ngày"),
     ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng"),
     INVALID_ORDER_STATUS_TRANSITION(HttpStatus.CONFLICT, "Không thể chuyển đơn hàng sang trạng thái được yêu cầu"),
     CHECKOUT_REQUEST_CONFLICT(HttpStatus.CONFLICT, "Mã yêu cầu đặt hàng đã được dùng cho nội dung khác"),
